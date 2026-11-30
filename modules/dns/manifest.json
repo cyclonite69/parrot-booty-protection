@@ -1,4 +1,5 @@
 {
+  "changes_made": "Changes made by hyperi0n & CODEX",
   "name": "dns",
   "version": "1.0.0",
   "description": "Encrypted DNS over TLS with leak prevention",

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
 # PBP State Management
 
 PBP_STATE_DIR="${PBP_STATE_DIR:-/var/lib/pbp/state}"

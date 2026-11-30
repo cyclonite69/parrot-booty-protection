@@ -1,60 +1,35 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
+#Code assessed and modified by hyperi0n & CODEX
 # Install DNS Sovereignty Guard
 
-set -e
+set -euo pipefail
 
-if [[ $EUID -ne 0 ]]; then
-   echo "❌ Must run as root"
-   exit 1
+if (( EUID != 0 )); then
+    echo "Must run as root" >&2
+    exit 1
 fi
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
+SOURCE_BIN="$PROJECT_ROOT/bin/dns-sovereignty-guard"
+SOURCE_UNIT="$PROJECT_ROOT/systemd/dns-sovereignty-guard.service"
+TARGET_BIN="/opt/pbp/bin/dns-sovereignty-guard"
 
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "Installing DNS Sovereignty Guard"
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo
+for source_file in "$SOURCE_BIN" "$SOURCE_UNIT"; do
+    [[ -f "$source_file" && ! -L "$source_file" ]] || { echo "Missing or unsafe source: $source_file" >&2; exit 1; }
+done
 
-# Create directories
-echo "Creating directories..."
-mkdir -p /var/lib/pbp/dns-guard
-mkdir -p /var/log/pbp
-mkdir -p /opt/pbp/bin
-
-# Install guard
-echo "Installing guard daemon..."
-cp "$PROJECT_ROOT/bin/dns-sovereignty-guard" /opt/pbp/bin/
-chmod +x /opt/pbp/bin/dns-sovereignty-guard
-
-# Install systemd service
-echo "Installing systemd service..."
-cp "$PROJECT_ROOT/systemd/dns-sovereignty-guard.service" /etc/systemd/system/
+install -d -m 0750 /var/lib/pbp/dns-guard
+install -d -m 0750 /var/log/pbp
+install -d -m 0755 /opt/pbp/bin /etc/systemd/system
+install -m 0755 "$SOURCE_BIN" "$TARGET_BIN"
+install -m 0644 "$SOURCE_UNIT" /etc/systemd/system/dns-sovereignty-guard.service
 systemctl daemon-reload
 
-# Initialize baseline
-echo "Initializing DNS baseline..."
-/opt/pbp/bin/dns-sovereignty-guard init
+"$TARGET_BIN" init
+systemctl enable --now dns-sovereignty-guard.service
 
-# Enable and start service
-echo "Enabling service..."
-systemctl enable dns-sovereignty-guard.service
-systemctl start dns-sovereignty-guard.service
-
-echo
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "✅ DNS Sovereignty Guard installed"
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo
-echo "Status:"
-systemctl status dns-sovereignty-guard.service --no-pager -l
-echo
-echo "Commands:"
-echo "  systemctl status dns-sovereignty-guard    # View status"
-echo "  journalctl -u dns-sovereignty-guard -f    # View live logs"
-echo "  tail -f /var/log/pbp/dns-alerts.log       # View alerts"
-echo "  /opt/pbp/bin/dns-sovereignty-guard check  # Manual check"
-echo
-echo "Configure email alerts (optional):"
-echo "  echo 'EMAIL_TO=admin@example.com' > /var/lib/pbp/dns-guard/email.conf"
-echo
+echo "DNS Sovereignty Guard installed and started"
+systemctl --no-pager --full status dns-sovereignty-guard.service

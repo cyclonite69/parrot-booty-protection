@@ -1,4 +1,6 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
 # PBP Policy Engine - Enforces operator sovereignty
 
 set -euo pipefail
@@ -40,6 +42,11 @@ request_approval() {
     if ! requires_approval "$action"; then
         return 0
     fi
+
+    if [[ ! -t 0 ]]; then
+        echo "❌ Approval required but no interactive terminal is available" >&2
+        return 1
+    fi
     
     echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
     echo "⚠️  OPERATOR APPROVAL REQUIRED"
@@ -47,7 +54,7 @@ request_approval() {
     echo "Action: $action"
     echo "Details: $details"
     echo ""
-    read -p "Approve this change? [y/N]: " -n 1 -r
+    read -r -p "Approve this change? [y/N]: " -n 1
     echo
     
     if [[ ! $REPLY =~ ^[Yy]$ ]]; then

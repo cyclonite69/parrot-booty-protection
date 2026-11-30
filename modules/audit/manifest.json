@@ -1,4 +1,5 @@
 {
+  "changes_made": "Changes made by hyperi0n & CODEX",
   "name": "audit",
   "version": "1.0.0",
   "description": "System auditing with auditd for critical file monitoring",

@@ -1,3 +1,4 @@
+# Changes made by hyperi0n & CODEX
 # PBP Operator Policy - Single Source of Truth
 # All modules MUST respect this policy
 
@@ -51,6 +52,6 @@ approval_required:
 
 # Enforcement
 enforcement:
-  auto_restore: true
+  auto_restore: false
   immutable_resolv: true
   block_dhcp_dns: true

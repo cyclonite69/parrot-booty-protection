@@ -1,4 +1,5 @@
 {
+  "changes_made": "Changes made by hyperi0n & CODEX",
   "name": "fail2ban",
   "version": "1.0.0",
   "description": "Brute-force protection with Fail2Ban",

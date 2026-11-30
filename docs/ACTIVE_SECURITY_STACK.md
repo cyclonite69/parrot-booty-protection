@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # ACTIVE_SECURITY_STACK.md
 ## Running Security Protections
 **Generated:** 2026-02-26  

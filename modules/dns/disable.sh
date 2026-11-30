@@ -1,15 +1,13 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
 # DNS Guard - Disable and restore
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "${SCRIPT_DIR}/../../core/policy.sh"
 
 echo "Disabling DNS Guard..."
-
-# Request approval
-request_approval "dns_disable" "Disable Unbound DNS enforcement" || exit 1
 
 # Unlock resolv.conf
 chattr -i /etc/resolv.conf 2>/dev/null || true

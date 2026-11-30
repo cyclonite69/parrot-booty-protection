@@ -1,9 +1,14 @@
 {
+  "changes_made": "Changes made by hyperi0n & CODEX",
   "name": "network",
   "version": "1.0.0",
-  "description": "nftables-based stateful firewall with egress control",
+  "description": "nftables-based inbound firewall policy managed in an isolated PBP table",
   "dependencies": [],
-  "conflicts": ["ufw", "iptables-persistent", "firewalld"],
+  "conflicts": [
+    "ufw",
+    "iptables-persistent",
+    "firewalld"
+  ],
   "requires_root": true,
   "reversible": true,
   "hooks": {
@@ -14,12 +19,13 @@
     "health": "health.sh"
   },
   "backup_files": [
-    "/etc/nftables.conf"
+    "/etc/pbp/pbp-firewall.nft"
   ],
   "config": {
     "ipv6_mode": "harden",
-    "egress_policy": "permissive",
-    "allow_ports": [22, 80, 443],
-    "log_dropped": true
+    "input_policy": "drop",
+    "allow_ports": [
+      22
+    ]
   }
 }

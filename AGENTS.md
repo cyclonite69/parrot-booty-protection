@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # Repository Guidelines
 
 ## Project Structure & Module Organization
@@ -21,6 +22,7 @@
 - `bash tests/test_report.sh`: generate a sample report in `/tmp`.
 
 ## Coding Style & Naming Conventions
+- Every shell script header must include `# Changes made by hyperi0n & any AI tools must be clearly marked with a comment`.
 - Shell scripts must start with `set -euo pipefail` and use the shared logging helpers (`log_info`, `log_warn`, `log_error`) from `core/lib/logging.sh`.
 - Keep user-facing strings in the project’s pirate theme.
 - Module naming: directory name == module name (e.g., `modules/dns/`) and reflected in `manifest.json`.

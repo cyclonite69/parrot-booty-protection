@@ -1,4 +1,6 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
 # PBP Module Registry
 
 PBP_MODULES_DIR="${PBP_MODULES_DIR:-/opt/pbp/modules}"
@@ -13,7 +15,7 @@ fi
 validate_manifest() {
     local manifest="$1"
     
-    if [[ ! -f "$manifest" ]]; then
+    if [[ ! -f "$manifest" || -L "$manifest" ]]; then
         log_error "Manifest not found: $manifest"
         return 1
     fi
@@ -25,15 +27,30 @@ validate_manifest() {
             return 1
         fi
     done
+
+    local module_dir
+    module_dir="$(dirname -- "$manifest")"
+    for hook in install enable disable scan health; do
+        if ! jq -e --arg h "$hook" '.hooks[$h] == ($h + ".sh")' "$manifest" >/dev/null 2>&1 ||
+            [[ ! -f "$module_dir/${hook}.sh" || -L "$module_dir/${hook}.sh" ]]; then
+            log_error "Missing or unsafe ${hook} hook in ${manifest}"
+            return 1
+        fi
+    done
     
     return 0
 }
 
 get_module_manifest() {
     local module="$1"
+
+    if [[ ! "$module" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]; then
+        log_error "Invalid module name: $module"
+        return 1
+    fi
     local manifest="${PBP_MODULES_DIR}/${module}/manifest.json"
     
-    if [[ ! -f "$manifest" ]]; then
+    if [[ ! -d "${PBP_MODULES_DIR}/${module}" || -L "${PBP_MODULES_DIR}/${module}" || ! -f "$manifest" || -L "$manifest" ]]; then
         log_error "Module not found: $module"
         return 1
     fi
@@ -46,6 +63,7 @@ get_module_hook() {
     local hook="$2"
     
     local manifest=$(get_module_manifest "$module") || return 1
+    case "$hook" in install|enable|disable|scan|health) ;; *) log_error "Invalid hook name: $hook"; return 1 ;; esac
     local hook_script=$(echo "$manifest" | jq -r --arg h "$hook" '.hooks[$h] // empty')
     
     if [[ -z "$hook_script" ]]; then
@@ -53,7 +71,16 @@ get_module_hook() {
         return 1
     fi
     
-    echo "${PBP_MODULES_DIR}/${module}/${hook_script}"
+    if [[ "$hook_script" != "${hook}.sh" ]]; then
+        log_error "Unsafe hook path in manifest for ${module}/${hook}"
+        return 1
+    fi
+    local hook_path="${PBP_MODULES_DIR}/${module}/${hook_script}"
+    if [[ ! -f "$hook_path" || -L "$hook_path" ]]; then
+        log_error "Hook is missing or is a symbolic link: $hook_path"
+        return 1
+    fi
+    echo "$hook_path"
 }
 
 list_available_modules() {

@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # 🏴‍☠️ Parrot Booty Protection: The Inspector's Log
 
 Verification records from the latest inspection of the ship's defenses.

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
 set -euo pipefail
 
 is_active_service() {
@@ -17,7 +19,7 @@ if ! command -v nft &>/dev/null; then
     exit 1
 fi
 
-ruleset="$(nft list ruleset 2>/dev/null || true)"
+ruleset="$(nft list table inet pbp_filter 2>/dev/null || true)"
 
 # Check if any nftables rules are loaded at all.
 if [[ -z "${ruleset//[[:space:]]/}" ]]; then
@@ -26,8 +28,8 @@ if [[ -z "${ruleset//[[:space:]]/}" ]]; then
 fi
 
 # Require inbound filtering presence, regardless of which service manages it.
-if ! grep -qE "hook[[:space:]]+input|chain[[:space:]]+input" <<< "$ruleset"; then
-    echo "No input filtering chain detected in nftables ruleset"
+if ! grep -qE "hook[[:space:]]+input.*policy drop" <<< "$ruleset"; then
+    echo "PBP input chain is missing or does not use a drop policy"
     exit 1
 fi
 

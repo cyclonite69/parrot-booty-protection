@@ -1,4 +1,5 @@
 {
+  "changes_made": "Changes made by hyperi0n & CODEX",
   "name": "rootkit",
   "version": "1.0.0",
   "description": "Rootkit and malware detection with rkhunter and chkrootkit",
@@ -15,7 +16,10 @@
   },
   "backup_files": [],
   "config": {
-    "scanners": ["rkhunter", "chkrootkit"],
+    "scanners": [
+      "rkhunter",
+      "chkrootkit"
+    ],
     "scan_depth": "full",
     "auto_update": true
   }

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
 # PBP Core Engine - Module Orchestration
 
 set -euo pipefail
@@ -12,6 +14,7 @@ source "${PBP_ROOT}/core/state.sh"
 source "${PBP_ROOT}/core/registry.sh"
 source "${PBP_ROOT}/core/lib/backup.sh"
 source "${PBP_ROOT}/core/health.sh"
+source "${PBP_ROOT}/core/policy.sh"
 
 check_root() {
     if [[ $EUID -ne 0 ]]; then
@@ -26,14 +29,11 @@ execute_hook() {
     shift 2
     local args=("$@")
     
-    local hook_script=$(get_module_hook "$module" "$hook")
+    local hook_script
+    hook_script=$(get_module_hook "$module" "$hook") || return 1
     if [[ -z "$hook_script" ]]; then
         log_warn "Hook ${hook} not found for module ${module}"
         return 0
-    fi
-    
-    if [[ ! -x "$hook_script" ]]; then
-        chmod +x "$hook_script"
     fi
     
     log_info "Executing: ${module}/${hook}"
@@ -51,6 +51,8 @@ module_install() {
     local module="$1"
     
     check_root || return 1
+
+    request_approval "${module}_install" "Install module ${module}" || return 1
     
     local current_status=$(get_module_status "$module")
     if [[ "$current_status" != "uninstalled" ]]; then
@@ -89,6 +91,8 @@ module_enable() {
     local config="${2:-{}}"
     
     check_root || return 1
+
+    request_approval "${module}_enable" "Enable module ${module}" || return 1
     
     local current_status=$(get_module_status "$module")
     
@@ -151,6 +155,8 @@ module_disable() {
     local module="$1"
     
     check_root || return 1
+
+    request_approval "${module}_disable" "Disable module ${module}" || return 1
     
     local current_status=$(get_module_status "$module")
     
@@ -203,6 +209,7 @@ module_rollback() {
     local backup_id="${2:-}"
     
     check_root || return 1
+    request_approval "${module}_rollback" "Restore a previous backup for module ${module}" || return 1
     
     if [[ -z "$backup_id" ]]; then
         # Get most recent backup

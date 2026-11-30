@@ -1,4 +1,6 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
 # DNS Sovereignty Guard - Continuous monitoring daemon
 # Observes DNS configuration, alerts on violations, never auto-fixes
 

@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # 🏴‍☠️ Joining the Crew: Contributing to Parrot Booty Protection
 
 First off, thank you for considering joining the crew! This project thrives on community involvement, and every contribution helps keep our digital treasure safe from scoundrels.

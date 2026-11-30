@@ -1,4 +1,5 @@
 {
+  "changes_made": "Changes made by hyperi0n & CODEX",
   "name": "usb",
   "version": "1.0.0",
   "description": "USB device allowlist enforcement with USBGuard",

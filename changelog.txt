@@ -1,0 +1,31 @@
+Changes made by hyperi0n & CODEX
+
+Parrot Booty Protection — Security Review Changes
+Date: 2026-11-30
+
+Installation and runtime integrity
+- Hardened installation and upgrade copies: installed files are owned by root, permissions are normalized, and source trees containing symbolic links are rejected.
+- Included the runtime directories required by the CLI, including reporting, the UI, bughunt, scripts, and systemd assets.
+- Restricted module names and hook names, rejected unsafe hook paths and symlinked hooks, and validated module manifests before hooks are run.
+- Removed runtime chmod of module hooks; the engine no longer changes installed code permissions while executing a hook.
+- Repaired scripts/install_control.sh so it installs the policy, integrity monitor, UI, control command, and systemd unit with explicit ownership and modes.
+
+Operator approval and system changes
+- Centralized operator approval for module install, enable, disable, and rollback operations. Approval now fails closed when no interactive terminal is available.
+- Removed duplicate approval prompts from the DNS hooks.
+- Changed integrity monitoring to alert on modified protected files without automatically restoring them; disabled automatic restore in the default policy.
+- Reworked the network module to manage only the PBP nftables table and added pbp-firewall.service for persistence. Enabling and disabling the module no longer flushes the full ruleset or removes other firewall packages.
+- Updated the network module health checks, scan findings, and manifest to match the isolated firewall policy.
+
+Reporting and control plane
+- Escaped dynamic report values before inserting them into HTML and constrained finding severity values used in CSS classes.
+- Made report identifiers more collision-resistant and published JSON reports through temporary files.
+- Validated scanner identifiers and rejected missing, symlinked, or unsafe parser paths.
+- Changed the dashboard to show unknown or unavailable values until a live backend exists; removed the timer that falsely presented the current time as the last scan.
+
+Repository metadata
+- Added the requested hyperi0n and CODEX attribution to the headers of all tracked project files and the new firewall service unit. JSON manifests carry the attribution as a top-level metadata field to remain valid JSON.
+
+Verification
+- `git diff --check` passed.
+- Tests and VM validation were not run as part of this change.

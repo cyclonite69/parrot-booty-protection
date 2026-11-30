@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -80,8 +81,8 @@
 <body>
     <div class="header">
         <h1>🏴‍☠️ PARROT BOOTY PROTECTION</h1>
-        <p>Security Control Plane v2.0</p>
-        <p style="color: #00ff41; margin-top: 10px;">Operator Authority Enforced</p>
+        <p>Security Control Plane v2.0 — preview only</p>
+        <p style="color: #ffaa00; margin-top: 10px;">No live backend is connected; status is unavailable</p>
     </div>
 
     <div class="grid">
@@ -90,11 +91,11 @@
             <h2>🔒 DNS Guard</h2>
             <div class="status">
                 <span>Authority:</span>
-                <span class="enabled">Unbound</span>
+                <span class="warning">Unknown</span>
             </div>
             <div class="status">
                 <span>Protocol:</span>
-                <span class="enabled">DoH/DoT</span>
+                <span class="warning">Unknown</span>
             </div>
             <div class="status">
                 <span>Status:</span>
@@ -102,7 +103,7 @@
             </div>
             <div class="status">
                 <span>Resolv Lock:</span>
-                <span class="enabled">IMMUTABLE</span>
+                <span class="warning">Unknown</span>
             </div>
             <div class="actions">
                 <button onclick="toggleModule('dns')">Toggle</button>
@@ -115,15 +116,15 @@
             <h2>🛡️ Network Guard</h2>
             <div class="status">
                 <span>Firewall:</span>
-                <span class="enabled">nftables</span>
+                <span class="warning">Unknown</span>
             </div>
             <div class="status">
                 <span>Policy:</span>
-                <span class="enabled">Default Deny</span>
+                <span class="warning">Unknown</span>
             </div>
             <div class="status">
                 <span>Status:</span>
-                <span class="disabled" id="network-status">DISABLED</span>
+                <span class="warning" id="network-status">Unknown</span>
             </div>
             <div class="actions">
                 <button onclick="toggleModule('network')">Toggle</button>
@@ -144,7 +145,7 @@
             </div>
             <div class="status">
                 <span>Status:</span>
-                <span class="disabled" id="rootkit-status">DISABLED</span>
+                <span class="warning" id="rootkit-status">Unknown</span>
             </div>
             <div class="actions">
                 <button onclick="toggleModule('rootkit')">Toggle</button>
@@ -157,15 +158,15 @@
             <h2>📋 Integrity Monitor</h2>
             <div class="status">
                 <span>Protected Files:</span>
-                <span class="enabled">4</span>
+                <span class="warning">Unavailable</span>
             </div>
             <div class="status">
                 <span>Violations:</span>
-                <span class="warning" id="violations">0</span>
+                <span class="warning" id="violations">Unknown</span>
             </div>
             <div class="status">
                 <span>Auto-Restore:</span>
-                <span class="enabled">ENABLED</span>
+                <span class="warning">Manual review only</span>
             </div>
             <div class="actions">
                 <button onclick="checkIntegrity()">Check Now</button>
@@ -215,12 +216,7 @@
     <div class="card" style="margin-top: 20px;">
         <h2>📡 System Log</h2>
         <div class="log" id="system-log">
-            [2026-02-26 14:12:17] PBP Control Plane initialized<br>
-            [2026-02-26 14:12:17] Policy loaded: /opt/pbp/config/policy.yaml<br>
-            [2026-02-26 14:12:17] DNS Authority: Unbound<br>
-            [2026-02-26 14:12:17] Operator approval required: YES<br>
-            [2026-02-26 14:12:17] Auto-changes allowed: NO<br>
-            [2026-02-26 14:12:17] Integrity monitoring: ACTIVE<br>
+            No live backend is connected. PBP status and activity are not available here.
         </div>
     </div>
 
@@ -272,11 +268,7 @@
             alert('Latest report download\n\nBackend will serve latest PDF');
         }
 
-        // Simulate status updates
-        setInterval(() => {
-            const now = new Date().toLocaleString();
-            document.getElementById('last-scan').textContent = now;
-        }, 60000);
+        // No backend is connected yet; scan and module status remain unknown.
     </script>
 </body>
 </html>

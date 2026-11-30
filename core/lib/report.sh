@@ -1,4 +1,6 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
 # PBP Report Generation Library
 
 PBP_REPORT_DIR="${PBP_REPORT_DIR:-/var/log/pbp/reports}"
@@ -12,7 +14,7 @@ fi
 
 generate_report_id() {
     local type="$1"
-    echo "${type}_$(date +%Y%m%d_%H%M%S)"
+    printf '%s_%s_%s_%s\n' "$type" "$(date +%Y%m%d_%H%M%S)" "$$" "$RANDOM"
 }
 
 create_report() {
@@ -39,7 +41,19 @@ create_report() {
             data: $data
         }')
     
-    echo "$report" > "$json_path"
+    local json_tmp
+    json_tmp=$(mktemp "${PBP_REPORT_DIR}/json/.${report_id}.XXXXXX")
+    printf '%s\n' "$report" > "$json_tmp"
+    if ! mv -n "$json_tmp" "$json_path"; then
+        rm -f -- "$json_tmp"
+        log_error "Could not publish report: ${report_id}"
+        return 1
+    fi
+    if [[ -e "$json_tmp" ]]; then
+        rm -f -- "$json_tmp"
+        log_error "Report ID collision: ${report_id}"
+        return 1
+    fi
     chmod 640 "$json_path"
     
     # Generate HTML report

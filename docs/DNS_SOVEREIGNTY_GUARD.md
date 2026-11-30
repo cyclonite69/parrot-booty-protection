@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # DNS Sovereignty Guard
 
 **Purpose**: Continuous monitoring of DNS configuration integrity  

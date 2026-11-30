@@ -1,4 +1,7 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
+#Code assessed and modified by hyperi0n & CODEX
 # PBP Installation Script
 
 set -euo pipefail
@@ -6,87 +9,67 @@ set -euo pipefail
 INSTALL_DIR="/opt/pbp"
 STATE_DIR="/var/lib/pbp"
 LOG_DIR="/var/log/pbp"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
 
-echo "╔══════════════════════════════════════════════════════════════╗"
-echo "║     Parrot Booty Protection - Installation Script           ║"
-echo "╚══════════════════════════════════════════════════════════════╝"
-echo
-
-# Check root
-if [[ $EUID -ne 0 ]]; then
-    echo "Error: This script must be run as root"
+if (( EUID != 0 )); then
+    echo "Error: This script must be run as root" >&2
     exit 1
 fi
 
-# Pre-flight checks
+for required in bin core modules config bughunt reporting ui systemd; do
+    [[ -d "$PROJECT_ROOT/$required" ]] || { echo "Error: Missing source directory: $required" >&2; exit 1; }
+done
+
 echo "Running pre-flight checks..."
-source "$(dirname "$0")/../core/lib/validation.sh"
+# shellcheck source=../core/lib/validation.sh
+source "$PROJECT_ROOT/core/lib/validation.sh"
 if ! pre_flight_check; then
-    echo
-    read -p "Continue anyway? (y/N) " -n 1 -r
-    echo
-    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+    if [[ ! -t 0 ]]; then
+        echo "Pre-flight checks failed; refusing non-interactive install" >&2
         exit 1
+    fi
+    read -r -p "Continue anyway? (y/N) " answer
+    [[ "$answer" =~ ^[Yy]$ ]] || exit 1
+fi
+
+echo "Installing PBP to ${INSTALL_DIR}..."
+install -d -m 0755 "$INSTALL_DIR"/{bin,core,modules,config,bughunt,reporting,ui,systemd,scripts}
+install -d -m 0750 "$STATE_DIR"/{state,backups} "$LOG_DIR"/{reports/json,reports/html,reports/checksums,modules}
+
+for tree in bin core modules config bughunt reporting ui systemd scripts; do
+    if find "$PROJECT_ROOT/$tree" -type l -print -quit | grep -q .; then
+        echo "Error: Refusing to install symbolic links from $tree" >&2
+        exit 1
+    fi
+    cp -a "$PROJECT_ROOT/$tree/." "$INSTALL_DIR/$tree/"
+done
+
+# Installation is a privileged boundary: never preserve ownership from a user checkout.
+chown -R root:root "$INSTALL_DIR"
+find "$INSTALL_DIR" -type d -exec chmod 0755 {} +
+find "$INSTALL_DIR" -type f -exec chmod 0644 {} +
+find "$INSTALL_DIR/bin" -maxdepth 1 -type f -exec chmod 0755 {} +
+find "$INSTALL_DIR" \( -path "$INSTALL_DIR/modules/*" -o -path "$INSTALL_DIR/core/*" -o -path "$INSTALL_DIR/scripts/*" -o -path "$INSTALL_DIR/bughunt/*" -o -path "$INSTALL_DIR/reporting/*" \) -type f -name '*.sh' -exec chmod 0755 {} +
+chmod 0755 "$INSTALL_DIR" "$INSTALL_DIR/bin" "$INSTALL_DIR/core" "$INSTALL_DIR/modules"
+chmod 0750 "$STATE_DIR" "$LOG_DIR"
+
+install -d -m 0755 /usr/local/bin
+ln -sfn "$INSTALL_DIR/bin/pbp" /usr/local/bin/pbp
+if [[ -f "$INSTALL_DIR/bin/pbp-dashboard" ]]; then
+    ln -sfn "$INSTALL_DIR/bin/pbp-dashboard" /usr/local/bin/pbp-dashboard
+fi
+
+if [[ -d "$PROJECT_ROOT/systemd" ]]; then
+    mapfile -d '' units < <(find "$PROJECT_ROOT/systemd" -maxdepth 1 -type f \( -name '*.service' -o -name '*.timer' \) -print0)
+    if ((${#units[@]})); then
+        install -m 0644 "${units[@]}" /etc/systemd/system/
+        systemctl daemon-reload
     fi
 fi
 
-echo
-echo "Installing PBP to ${INSTALL_DIR}..."
+# state.sh defines the initializer as a function rather than a CLI dispatcher.
+source "$INSTALL_DIR/core/state.sh"
+init_state
 
-# Create directories
-mkdir -p "${INSTALL_DIR}"/{bin,core,modules,config}
-mkdir -p "${STATE_DIR}"/{state,backups}
-mkdir -p "${LOG_DIR}"/{reports/{json,html,checksums},modules}
-
-# Copy files
-echo "Copying files..."
-cp -r "$(dirname "$0")/../bin"/* "${INSTALL_DIR}/bin/"
-cp -r "$(dirname "$0")/../core"/* "${INSTALL_DIR}/core/"
-cp -r "$(dirname "$0")/../modules"/* "${INSTALL_DIR}/modules/"
-cp -r "$(dirname "$0")/../config"/* "${INSTALL_DIR}/config/"
-
-# Set permissions
-chmod +x "${INSTALL_DIR}/bin"/*
-chmod +x "${INSTALL_DIR}/core"/*.sh
-chmod +x "${INSTALL_DIR}/core/lib"/*.sh
-find "${INSTALL_DIR}/modules" -name "*.sh" -exec chmod +x {} \;
-
-# Make directories and binaries readable by all users
-chmod 755 "${INSTALL_DIR}"
-chmod 755 "${INSTALL_DIR}/bin"
-chmod 755 "${INSTALL_DIR}/bin"/*
-chmod 755 "${INSTALL_DIR}/core"
-chmod 755 "${INSTALL_DIR}/core/lib"
-chmod 755 "${INSTALL_DIR}/modules"
-
-chmod 750 "${STATE_DIR}"
-chmod 750 "${LOG_DIR}"
-
-# Create symlink
-ln -sf "${INSTALL_DIR}/bin/pbp" /usr/local/bin/pbp
-ln -sf "${INSTALL_DIR}/bin/pbp-dashboard" /usr/local/bin/pbp-dashboard
-
-# Install systemd timers
-if [[ -d "$(dirname "$0")/../systemd" ]]; then
-    echo "Installing systemd timers..."
-    cp "$(dirname "$0")/../systemd"/*.service /etc/systemd/system/
-    cp "$(dirname "$0")/../systemd"/*.timer /etc/systemd/system/
-    systemctl daemon-reload
-fi
-
-# Initialize state
-"${INSTALL_DIR}/core/state.sh" init_state 2>/dev/null || true
-
-echo
-echo "✓ Installation complete!"
-echo
-echo "Quick start:"
-echo "  pbp list                 # List available modules"
-echo "  pbp enable time          # Enable time security"
-echo "  pbp scan                 # Run security scan"
-echo "  pbp dashboard            # Launch TUI dashboard"
-echo
-echo "Enable automated scans:"
-echo "  systemctl enable --now pbp-scan-daily.timer"
-echo "  systemctl enable --now pbp-audit-weekly.timer"
-echo
+echo "Installation complete. Run 'pbp list' to inspect available modules."

@@ -1,46 +1,37 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
+#Code assessed and modified by hyperi0n & CODEX
 # Uninstall DNS Sovereignty Guard
 
-set -e
+set -euo pipefail
 
-if [[ $EUID -ne 0 ]]; then
-   echo "❌ Must run as root"
-   exit 1
+if (( EUID != 0 )); then
+    echo "Must run as root" >&2
+    exit 1
 fi
 
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "Uninstalling DNS Sovereignty Guard"
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo
+SERVICE="dns-sovereignty-guard.service"
+UNIT="/etc/systemd/system/$SERVICE"
+BIN="/opt/pbp/bin/dns-sovereignty-guard"
 
-# Stop and disable service
-echo "Stopping service..."
-systemctl stop dns-sovereignty-guard.service 2>/dev/null || true
-systemctl disable dns-sovereignty-guard.service 2>/dev/null || true
-
-# Remove systemd service
-echo "Removing systemd service..."
-rm -f /etc/systemd/system/dns-sovereignty-guard.service
+echo "Uninstalling DNS Sovereignty Guard..."
+systemctl disable --now "$SERVICE" 2>/dev/null || true
+rm -f -- "$UNIT" "$BIN"
 systemctl daemon-reload
+systemctl reset-failed "$SERVICE" 2>/dev/null || true
 
-# Remove binary
-echo "Removing guard daemon..."
-rm -f /opt/pbp/bin/dns-sovereignty-guard
-
-# Ask about data
-echo
-read -p "Remove logs and state data? [y/N]: " -n 1 -r
-echo
-if [[ $REPLY =~ ^[Yy]$ ]]; then
-    rm -rf /var/lib/pbp/dns-guard
-    rm -f /var/log/pbp/dns-guard.log
-    rm -f /var/log/pbp/dns-alerts.log
-    echo "✅ Data removed"
+if [[ -t 0 ]]; then
+    read -r -p "Remove DNS guard logs and state data? [y/N]: " answer
 else
-    echo "ℹ️  Data preserved in /var/lib/pbp/dns-guard and /var/log/pbp/"
+    answer="n"
+fi
+if [[ "$answer" =~ ^[Yy]$ ]]; then
+    rm -rf -- /var/lib/pbp/dns-guard
+    rm -f -- /var/log/pbp/dns-guard.log /var/log/pbp/dns-alerts.log
+    echo "DNS guard data removed"
+else
+    echo "DNS guard data preserved"
 fi
 
-echo
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-echo "✅ DNS Sovereignty Guard uninstalled"
-echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+echo "DNS Sovereignty Guard uninstalled"

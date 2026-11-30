@@ -1,4 +1,6 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
 # PBP TUI Dashboard
 
 PBP_ROOT="${PBP_ROOT:-/opt/pbp}"

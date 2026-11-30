@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # 📜 The Ship's Manifest: Changelog
 
 Tracking all modifications to the **Parrot Booty Protection** defenses.

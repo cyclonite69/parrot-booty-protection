@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # DNS Sovereignty Guard - Quick Reference
 
 ## Installation

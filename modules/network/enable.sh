@@ -1,55 +1,31 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Manage only PBP's own nftables table; leave other firewall rules intact.
+
 set -euo pipefail
 
-echo "Configuring nftables firewall..."
+RULES_FILE="/etc/pbp/pbp-firewall.nft"
 
-cat > /etc/nftables.conf << 'EOF'
-#!/usr/sbin/nft -f
-
-flush ruleset
-
-table inet filter {
+echo "Configuring the PBP nftables input policy..."
+install -d -o root -g root -m 0755 /etc/pbp
+cat > "$RULES_FILE" << 'EOF'
+table inet pbp_filter {
     chain input {
-        type filter hook input priority 0; policy drop;
-        
-        # Allow established/related
+        type filter hook input priority 10; policy drop;
         ct state established,related accept
-        
-        # Allow loopback
-        iif lo accept
-        
-        # Drop invalid
+        iifname "lo" accept
         ct state invalid drop
-        
-        # Allow ICMP
         ip protocol icmp accept
-        ip6 nexthdr icmpv6 accept
-        
-        # Allow SSH
+        icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept
         tcp dport 22 accept
-        
-        # Log dropped packets
-        limit rate 5/minute log prefix "nft-drop: "
-    }
-    
-    chain forward {
-        type filter hook forward priority 0; policy drop;
-    }
-    
-    chain output {
-        type filter hook output priority 0; policy accept;
-        
-        # Allow established/related
-        ct state established,related accept
-        
-        # Allow loopback
-        oif lo accept
     }
 }
 EOF
+chmod 0644 "$RULES_FILE"
 
-# Enable and start nftables
-systemctl enable nftables
-systemctl restart nftables
+# Replace only PBP's table. Other nftables tables are never flushed.
+nft delete table inet pbp_filter 2>/dev/null || true
+systemctl enable pbp-firewall.service
+systemctl restart pbp-firewall.service
 
-echo "Firewall enabled"
+echo "PBP firewall policy enabled; unrelated nftables tables were preserved."

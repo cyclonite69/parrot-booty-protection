@@ -1,3 +1,4 @@
+# Changes made by hyperi0n & CODEX
 # Logs
 *.log
 /tmp/dns_restore_*.log
@@ -18,3 +19,108 @@
 *.tmp
 .DS_Store
 *~
+
+# Editor, IDE, and OS metadata
+.vscode/
+.idea/
+*.swp
+*.swo
+*.swn
+.*.swp
+Thumbs.db
+Desktop.ini
+
+# Local environment and configuration files
+*.env
+*.env.*
+env/
+environments/
+*.local
+*.override
+*.user
+*.machine
+
+# Passwords, credentials, secrets, and private keys
+*.env
+*.password
+*.passwd
+*.pwd
+*.secret
+*.secrets
+*.credential
+*.credentials
+*.token
+*.key
+*.keytab
+*.p12
+*.pfx
+*.jks
+*.pem
+*.crt
+*.cer
+id_rsa
+id_rsa.*
+id_dsa
+id_ecdsa
+id_ed25519
+credentials.*
+secrets.*
+passwords.*
+*_credentials.*
+*_secrets.*
+*_passwords.*
+
+# Local system captures, inventories, and security tool output
+*.pcap
+*.pcapng
+*.core
+*.dump
+*.memory
+*.inventory
+*.audit
+*.forensic
+*.incident
+*.scan
+*.nmap
+*.nessus
+*.rkhunter
+*.clamav
+security-reports/
+audit-reports/
+forensic-output/
+
+# Generated reports, exports, caches, and runtime state
+reports/
+report-output/
+coverage/
+.cache/
+*.cache
+*.pid
+*.lock
+*.state
+*.retry
+
+# Backups and duplicate copies
+*.bak
+*.backup
+*.old
+*.orig
+*.rej
+*.copy
+*.duplicate
+*.save
+*.swp
+*.tar
+*.tar.gz
+*.tgz
+*_backup/
+*_backups/
+backup/
+backups/
+
+# Common generated duplicate names (retain intentional source files)
+* (copy).*
+* (1).*
+* (2).*
+*-copy.*
+*_copy.*

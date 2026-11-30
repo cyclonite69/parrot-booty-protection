@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # 🔒 Unbound DNS over TLS: Signal Strength
 
 Verify that your DNS signal is encrypted and your booty is secure.

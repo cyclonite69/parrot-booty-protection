@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # DNS HARDENING - ENHANCED PROTECTION
 
 **Date**: 2026-02-26  

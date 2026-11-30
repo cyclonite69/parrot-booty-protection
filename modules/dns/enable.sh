@@ -1,15 +1,13 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
 # DNS Guard - Enable Unbound with DoH
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-source "${SCRIPT_DIR}/../../core/policy.sh"
 
 echo "Configuring Unbound DNS with DoH..."
-
-# Request approval
-request_approval "dns_enable" "Configure Unbound with DNS-over-HTTPS" || exit 1
 
 # Configure Unbound
 cat > /etc/unbound/unbound.conf.d/pbp-doh.conf << 'EOF'

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
 set -euo pipefail
 
 if ! command -v rkhunter &>/dev/null; then

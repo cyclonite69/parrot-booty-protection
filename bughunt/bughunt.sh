@@ -1,4 +1,6 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
 # PBP Bug Hunt - Comprehensive System Validation
 set -euo pipefail
 

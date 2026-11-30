@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # 🏴‍☠️ Parrot Booty Protection - Project Complete
 
 ## Executive Summary

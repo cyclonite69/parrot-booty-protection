@@ -1,42 +1,56 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
+#Code assessed and modified by hyperi0n & CODEX
 # PBP Runtime Upgrade Script
 
 set -euo pipefail
 
 INSTALL_DIR="/opt/pbp"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+PROJECT_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
 
-if [[ $EUID -ne 0 ]]; then
-    echo "Error: This script must be run as root"
+if (( EUID != 0 )); then
+    echo "Error: This script must be run as root" >&2
     exit 1
 fi
 
+for required in bin core modules config bughunt reporting ui systemd; do
+    [[ -d "$PROJECT_ROOT/$required" ]] || { echo "Error: Missing source directory: $required" >&2; exit 1; }
+done
+
 echo "Upgrading PBP runtime in ${INSTALL_DIR}..."
+install -d -m 0755 "$INSTALL_DIR"/{bin,core,modules,config,bughunt,reporting,ui,systemd,scripts}
 
-mkdir -p "${INSTALL_DIR}"/{bin,core,modules,config}
+# Copy trees without relying on unmatched globs (and include dotfiles).
+for tree in bin core modules config bughunt reporting ui systemd scripts; do
+    if find "$PROJECT_ROOT/$tree" -type l -print -quit | grep -q .; then
+        echo "Error: Refusing to install symbolic links from $tree" >&2
+        exit 1
+    fi
+    cp -a "$PROJECT_ROOT/$tree/." "$INSTALL_DIR/$tree/"
+done
 
-cp -r "${PROJECT_ROOT}/bin"/* "${INSTALL_DIR}/bin/"
-cp -r "${PROJECT_ROOT}/core"/* "${INSTALL_DIR}/core/"
-cp -r "${PROJECT_ROOT}/modules"/* "${INSTALL_DIR}/modules/"
-cp -r "${PROJECT_ROOT}/config"/* "${INSTALL_DIR}/config/"
+# Ensure the privileged runtime is not owned or writable by the checkout user.
+chown -R root:root "$INSTALL_DIR"
+find "$INSTALL_DIR" -type d -exec chmod 0755 {} +
+find "$INSTALL_DIR" -type f -exec chmod 0644 {} +
+find "$INSTALL_DIR/bin" -maxdepth 1 -type f -exec chmod 0755 {} +
+find "$INSTALL_DIR" \( -path "$INSTALL_DIR/modules/*" -o -path "$INSTALL_DIR/core/*" -o -path "$INSTALL_DIR/scripts/*" -o -path "$INSTALL_DIR/bughunt/*" -o -path "$INSTALL_DIR/reporting/*" \) -type f -name '*.sh' -exec chmod 0755 {} +
 
-chmod +x "${INSTALL_DIR}/bin"/*
-chmod +x "${INSTALL_DIR}/core"/*.sh
-chmod +x "${INSTALL_DIR}/core/lib"/*.sh
-find "${INSTALL_DIR}/modules" -name "*.sh" -exec chmod +x {} \;
-
-ln -sf "${INSTALL_DIR}/bin/pbp" /usr/local/bin/pbp
-ln -sf "${INSTALL_DIR}/bin/pbp-dashboard" /usr/local/bin/pbp-dashboard
-
-if [[ -d "${PROJECT_ROOT}/systemd" ]]; then
-    cp "${PROJECT_ROOT}/systemd"/*.service /etc/systemd/system/ 2>/dev/null || true
-    cp "${PROJECT_ROOT}/systemd"/*.timer /etc/systemd/system/ 2>/dev/null || true
-    systemctl daemon-reload
+install -d -m 0755 /usr/local/bin
+ln -sfn "$INSTALL_DIR/bin/pbp" /usr/local/bin/pbp
+if [[ -f "$INSTALL_DIR/bin/pbp-dashboard" ]]; then
+    ln -sfn "$INSTALL_DIR/bin/pbp-dashboard" /usr/local/bin/pbp-dashboard
 fi
 
-echo "✓ Upgrade complete"
-echo
-echo "Next steps:"
-echo "  sudo pbp list"
-echo "  /opt/pbp/bin/pbp-menu"
+if [[ -d "$PROJECT_ROOT/systemd" ]]; then
+    find "$PROJECT_ROOT/systemd" -maxdepth 1 -type f \( -name '*.service' -o -name '*.timer' \) \
+        -exec install -m 0644 {} /etc/systemd/system/ \;
+    if find "$PROJECT_ROOT/systemd" -maxdepth 1 -type f \( -name '*.service' -o -name '*.timer' \) -print -quit | grep -q .; then
+        systemctl daemon-reload
+    fi
+fi
+
+echo "Upgrade complete"
+echo "Next steps: sudo pbp list; /opt/pbp/bin/pbp-menu"

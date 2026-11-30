@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # 🏴‍☠️ Security Policy: Protecting the Fortress
 
 We take the security of your "booty" seriously. If you've found a way to scuttle our defenses, we want to know before the privateers do.

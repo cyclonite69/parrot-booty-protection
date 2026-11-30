@@ -1,9 +1,13 @@
 {
+  "changes_made": "Changes made by hyperi0n & CODEX",
   "name": "time",
   "version": "1.0.0",
   "description": "NTS-authenticated time synchronization with chrony",
   "dependencies": [],
-  "conflicts": ["ntpd", "systemd-timesyncd"],
+  "conflicts": [
+    "ntpd",
+    "systemd-timesyncd"
+  ],
   "requires_root": true,
   "reversible": true,
   "hooks": {

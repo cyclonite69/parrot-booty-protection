@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # 🏴‍☠️ DNS INCIDENT RESPONSE - COMPLETE
 
 **Date**: 2026-02-26  

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -7,25 +9,25 @@ source "${PBP_ROOT}/core/lib/report.sh"
 
 findings='[]'
 
-# Check if nftables is active
-if ! systemctl is-active nftables &>/dev/null; then
+# Check if PBP's managed firewall unit and table are active.
+if ! systemctl is-active pbp-firewall.service &>/dev/null; then
     findings=$(echo "$findings" | jq '. += [{
         "id": "NET-001",
         "severity": "CRITICAL",
         "title": "Firewall not active",
-        "description": "nftables service is not running",
-        "remediation": "Start nftables service"
+        "description": "PBP firewall service is not active",
+        "remediation": "Enable the network module to load PBP's firewall table"
     }]')
 fi
 
 # Check for default drop policy
-if ! nft list ruleset | grep -q "policy drop"; then
+if ! nft list table inet pbp_filter 2>/dev/null | grep -q "policy drop"; then
     findings=$(echo "$findings" | jq '. += [{
         "id": "NET-002",
         "severity": "HIGH",
         "title": "No default drop policy",
-        "description": "Firewall may allow unexpected traffic",
-        "remediation": "Set default drop policy on input chain"
+        "description": "PBP's managed input chain does not have a default drop policy",
+        "remediation": "Review the PBP network module firewall configuration"
     }]')
 fi
 

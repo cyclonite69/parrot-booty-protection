@@ -1,0 +1,15 @@
+[Unit]
+# Changes made by hyperi0n & CODEX
+Description=PBP Managed nftables input policy
+After=nftables.service
+Wants=nftables.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=-/usr/sbin/nft delete table inet pbp_filter
+ExecStart=/usr/sbin/nft -f /etc/pbp/pbp-firewall.nft
+ExecStop=-/usr/sbin/nft delete table inet pbp_filter
+
+[Install]
+WantedBy=multi-user.target

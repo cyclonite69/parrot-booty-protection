@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # 🏴‍☠️ The Pirate's Code of Conduct
 
 ## 🦜 Our Pledge

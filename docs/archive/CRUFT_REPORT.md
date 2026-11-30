@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # CRUFT_REPORT.md
 ## Code Duplication & Cruft Detection
 **Generated:** 2026-02-26  

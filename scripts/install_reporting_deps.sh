@@ -1,4 +1,7 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
+#Code assessed and modified by hyperi0n & CODEX
 # Install PBP Reporting Dependencies
 
 set -euo pipefail
@@ -11,22 +14,19 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
-# Update package list
+if ! command -v apt-get >/dev/null 2>&1; then
+    echo "Error: apt-get is required (supported on Debian-derived systems)" >&2
+    exit 1
+fi
+
+# Update package list using the distribution's signed package repositories
+export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 
-# Install dependencies
-echo "Installing pandoc..."
-apt-get install -y pandoc
-
-echo "Installing wkhtmltopdf..."
-apt-get install -y wkhtmltopdf
-
-echo "Installing jq..."
-apt-get install -y jq
-
-echo "Installing Python3 and Jinja2..."
-apt-get install -y python3 python3-pip
-pip3 install --quiet jinja2
+# Install dependencies from distro-managed packages
+echo "Installing reporting packages from configured repositories..."
+apt-get install -y --no-install-recommends \
+    pandoc wkhtmltopdf jq python3 python3-jinja2
 
 # Verify installations
 echo

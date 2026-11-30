@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # GEMINI.md
 
 ## Project Overview: Parrot Booty Protection (PBP)

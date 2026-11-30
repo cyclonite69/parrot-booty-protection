@@ -1,13 +1,19 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
+#Code assessed and modified by hyperi0n & CODEX
 # Install DNS Hardening Enhancements
 # See: DNS_HARDENING.md
 
-set -e
+set -euo pipefail
 
 if [[ $EUID -ne 0 ]]; then
    echo "❌ This script must be run as root"
    exit 1
 fi
+
+STAGE_DIR="$(mktemp -d /tmp/pbp-dns-enhancements.XXXXXX)"
+trap 'rm -rf -- "$STAGE_DIR"' EXIT
 
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo "DNS HARDENING ENHANCEMENTS - INSTALLATION"
@@ -16,7 +22,7 @@ echo
 
 # 1. DNS Reality Check Command
 echo "1. Installing dns-reality-check command..."
-tee /usr/local/bin/dns-reality-check > /dev/null << 'REALITY'
+tee "$STAGE_DIR/dns-reality-check" > /dev/null << 'REALITY'
 #!/bin/bash
 # DNS Reality Check - Show actual DNS behavior vs metadata
 
@@ -26,14 +32,18 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo
 
 echo "1. System DNS Configuration (/etc/resolv.conf):"
-grep nameserver /etc/resolv.conf | head -3
+    grep -m 3 '^[[:space:]]*nameserver[[:space:]]' /etc/resolv.conf || true
 echo
 
 echo "2. Actual DNS Server Answering Queries:"
-ACTUAL=$(dig +short +time=2 example.com @$(grep nameserver /etc/resolv.conf | head -1 | awk '{print $2}') 2>/dev/null)
+RESOLV_NS=$(awk '$1 == "nameserver" { print $2; exit }' /etc/resolv.conf)
+ACTUAL=""
+if [[ -n "$RESOLV_NS" ]]; then
+    ACTUAL=$(dig +short +time=2 example.com "@$RESOLV_NS" 2>/dev/null || true)
+fi
 if [ -n "$ACTUAL" ]; then
-    echo "   ✅ Resolving via: $(grep nameserver /etc/resolv.conf | head -1 | awk '{print $2}')"
-    dig example.com 2>/dev/null | grep "SERVER:" | sed 's/^/   /'
+    echo "   ✅ Resolving via: $RESOLV_NS"
+    dig example.com "@$RESOLV_NS" 2>/dev/null | grep "SERVER:" | sed 's/^/   /' || true
 else
     echo "   ❌ DNS resolution failed"
 fi
@@ -82,8 +92,10 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 echo "VERDICT:"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-RESOLV_NS=$(grep nameserver /etc/resolv.conf | head -1 | awk '{print $2}')
-ACTUAL_SERVER=$(dig example.com 2>/dev/null | grep "SERVER:" | awk '{print $3}' | cut -d'#' -f1)
+ACTUAL_SERVER=""
+if [[ -n "$RESOLV_NS" ]]; then
+    ACTUAL_SERVER=$(dig example.com "@$RESOLV_NS" 2>/dev/null | awk '/SERVER:/ {sub(/^.*SERVER: /, ""); sub(/#.*/, ""); print; exit}' || true)
+fi
 
 if [[ "$RESOLV_NS" == "127.0.0.1" ]] && [[ "$ACTUAL_SERVER" == "127.0.0.1" ]]; then
     echo "✅ DNS is correctly using localhost (Unbound)"
@@ -100,12 +112,13 @@ fi
 echo
 REALITY
 
-chmod +x /usr/local/bin/dns-reality-check
+chmod 0755 "$STAGE_DIR/dns-reality-check"
+install -m 0755 "$STAGE_DIR/dns-reality-check" /usr/local/bin/dns-reality-check
 echo "   ✅ Installed: dns-reality-check"
 
 # 2. DNS Monitoring Status Command
 echo "2. Installing dns-monitoring-status command..."
-tee /usr/local/bin/dns-monitoring-status > /dev/null << 'STATUS'
+tee "$STAGE_DIR/dns-monitoring-status" > /dev/null << 'STATUS'
 #!/bin/bash
 # DNS Monitoring Status Dashboard
 
@@ -161,47 +174,95 @@ echo
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 STATUS
 
-chmod +x /usr/local/bin/dns-monitoring-status
+chmod 0755 "$STAGE_DIR/dns-monitoring-status"
+install -m 0755 "$STAGE_DIR/dns-monitoring-status" /usr/local/bin/dns-monitoring-status
 echo "   ✅ Installed: dns-monitoring-status"
 
 # 3. DNS Restore Command
 echo "3. Installing dns-restore command..."
-tee /usr/local/bin/dns-restore > /dev/null << 'RESTORE'
+tee "$STAGE_DIR/dns-restore" > /dev/null << 'RESTORE'
 #!/bin/bash
 # DNS Configuration Restoration Script
 
-set -e
+set -euo pipefail
+
+if (( EUID != 0 )); then
+    echo "This command must be run as root" >&2
+    exit 1
+fi
 
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo "DNS CONFIGURATION RESTORATION"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo
 
-# 1. Restore resolv.conf
+# Back up the current state before changing it.
+BACKUP_DIR="/var/lib/pbp/backups/dns-hardening/$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$BACKUP_DIR"
+if [[ -f /etc/resolv.conf ]]; then
+    cp -a /etc/resolv.conf "$BACKUP_DIR/resolv.conf"
+fi
+if [[ -f /etc/NetworkManager/conf.d/90-dns-hardening.conf ]]; then
+    cp -a /etc/NetworkManager/conf.d/90-dns-hardening.conf "$BACKUP_DIR/90-dns-hardening.conf"
+fi
+
+rollback_dns() {
+    chattr -i /etc/resolv.conf 2>/dev/null || true
+    if [[ -f "$BACKUP_DIR/resolv.conf" ]]; then
+        cp -a "$BACKUP_DIR/resolv.conf" /etc/resolv.conf
+    fi
+    if [[ -f "$BACKUP_DIR/90-dns-hardening.conf" ]]; then
+        cp -a "$BACKUP_DIR/90-dns-hardening.conf" /etc/NetworkManager/conf.d/90-dns-hardening.conf
+    else
+        rm -f /etc/NetworkManager/conf.d/90-dns-hardening.conf
+    fi
+    systemctl reload NetworkManager 2>/dev/null || true
+    systemctl restart unbound 2>/dev/null || true
+}
+
+# Validate Unbound before changing DNS configuration.
+if command -v unbound-checkconf >/dev/null 2>&1; then
+    if ! unbound-checkconf; then
+        echo "   ❌ Unbound configuration is invalid; DNS changes aborted"
+        exit 1
+    fi
+fi
+
+# 1. Restore resolv.conf atomically
 echo "1. Restoring /etc/resolv.conf..."
 chattr -i /etc/resolv.conf 2>/dev/null || true
-cat > /etc/resolv.conf << 'RESOLV'
+RESOLV_TMP=$(mktemp /etc/.resolv.conf.XXXXXX)
+cat > "$RESOLV_TMP" << 'RESOLV'
 # Hardened DNS Configuration - Managed by dns-hardening script
 # This file is immutable. To make changes, first run 'sudo chattr -i /etc/resolv.conf'
 nameserver 127.0.0.1
 options edns0 trust-ad
 RESOLV
-chattr +i /etc/resolv.conf
+chmod 0644 "$RESOLV_TMP"
+mv -f "$RESOLV_TMP" /etc/resolv.conf
+chattr +i /etc/resolv.conf 2>/dev/null || true
 echo "   ✅ resolv.conf restored and locked"
 
 # 2. Ensure NetworkManager DNS disabled
 echo "2. Configuring NetworkManager..."
 mkdir -p /etc/NetworkManager/conf.d
-cat > /etc/NetworkManager/conf.d/90-dns-hardening.conf << 'NM'
+NM_TMP=$(mktemp /etc/NetworkManager/conf.d/.90-dns-hardening.conf.XXXXXX)
+cat > "$NM_TMP" << 'NM'
 [main]
 dns=none
 NM
+chmod 0644 "$NM_TMP"
+mv -f "$NM_TMP" /etc/NetworkManager/conf.d/90-dns-hardening.conf
 systemctl reload NetworkManager 2>/dev/null || true
 echo "   ✅ NetworkManager DNS disabled"
 
 # 3. Restart Unbound
 echo "3. Restarting Unbound..."
-systemctl restart unbound
+if ! systemctl restart unbound; then
+    echo "   ❌ Unbound failed to start"
+    rollback_dns
+    exit 1
+fi
 sleep 2
 echo "   ✅ Unbound restarted"
 
@@ -211,6 +272,8 @@ if dig +short +time=2 @127.0.0.1 example.com >/dev/null 2>&1; then
     echo "   ✅ DNS resolution working"
 else
     echo "   ❌ DNS resolution failed"
+    rollback_dns
+    echo "   Previous DNS configuration restored"
     exit 1
 fi
 
@@ -220,7 +283,8 @@ echo "✅ DNS configuration restored successfully"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 RESTORE
 
-chmod +x /usr/local/bin/dns-restore
+chmod 0755 "$STAGE_DIR/dns-restore"
+install -m 0755 "$STAGE_DIR/dns-restore" /usr/local/bin/dns-restore
 echo "   ✅ Installed: dns-restore"
 
 echo

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
 # PBP Module Demo (non-root safe)
 
 PBP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

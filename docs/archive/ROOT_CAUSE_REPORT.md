@@ -1,3 +1,4 @@
+<!-- Changes made by hyperi0n & CODEX -->
 # ROOT CAUSE REPORT - DNS Configuration Breach
 
 **Investigation Date**: 2026-02-26  

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+# Changes made by hyperi0n & Copilot
 # PBP Universal Reporting Engine
 set -euo pipefail
 
@@ -10,7 +12,7 @@ source "${PBP_ROOT}/core/lib/logging.sh"
 
 # Generate unique report ID
 generate_report_id() {
-    echo "$(date +%Y%m%d_%H%M%S)_$(hostname -s)"
+    printf '%s_%s_%s_%s\n' "$(date +%Y%m%d_%H%M%S)" "$(hostname -s)" "$$" "$RANDOM"
 }
 
 # Create report directory structure
@@ -30,9 +32,13 @@ parse_scanner_output() {
     local raw_file="$2"
     local output_file="$3"
     
+    if [[ ! "$scanner" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+        log_error "Invalid scanner name"
+        return 1
+    fi
     local parser="${PBP_ROOT}/reporting/parsers/${scanner}.sh"
     
-    if [[ ! -x "$parser" ]]; then
+    if [[ ! -f "$parser" || -L "$parser" || ! -x "$parser" ]]; then
         log_error "Parser not found: $scanner"
         return 1
     fi
@@ -180,7 +186,7 @@ main() {
     
     if [[ -z "$scanner" || -z "$raw_output" ]]; then
         echo "Usage: pbp-report <scanner> <raw_output_file>"
-        echo "Scanners: rkhunter, chkrootkit, lynis, nmap, nftables, sysctl, container, aws"
+        echo "Available scanners: $(find "${PBP_ROOT}/reporting/parsers" -maxdepth 1 -type f -name '*.sh' -printf '%f\n' | sed 's/\.sh$//' | paste -sd ', ' -)"
         exit 1
     fi
     

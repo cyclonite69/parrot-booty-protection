@@ -1,13 +1,8 @@
 #!/bin/bash
+# Changes made by hyperi0n & CODEX
+
 set -euo pipefail
 
-echo "Disabling nftables firewall..."
-
-# Flush all rules
-nft flush ruleset
-
-# Stop and disable service
-systemctl stop nftables
-systemctl disable nftables
-
-echo "Firewall disabled"
+systemctl disable --now pbp-firewall.service
+rm -f -- /etc/pbp/pbp-firewall.nft
+echo "PBP firewall policy disabled; other nftables rules were preserved."
